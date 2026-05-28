@@ -1,0 +1,15 @@
+
+*.exe
+*.dll
+*.so
+*.dylib
+*.log
+*.tmp
+*.test
+*.out
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+dist/
+build/
