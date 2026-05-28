@@ -1,0 +1,11 @@
+mongoConfig:
+  mongoURI: "mongodb://localhost:27017"
+  database: "dapr_tutorial"
+  username: "mongoadmin"
+  password: "123"
+  authSource: "admin"
+  maxPoolSize: 100
+  minPoolSize: 10
+  maxConnIdleTime: 300
+  connectTimeout: 10
+  maxConnecting: 50
