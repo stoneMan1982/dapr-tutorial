@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package api.user.v1;
 
+option go_package = "dapr-tutorial/api/user/v1;userv1";
+
+import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 
 message User {
@@ -48,19 +51,41 @@ message DeleteUserResponse {
 }
 
 message ListUsersRequest {
-    int32 page = 1;
-    int32 page_size = 2;
-    optional string last_id = 3;
+    int32 limit = 1;
+    optional string after_id = 2;
 }
 
 message ListUsersResponse {
     repeated User users = 1;
+    string next_cursor = 2;
 }
 
 service UserService {
-    rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
-    rpc GetUser(GetUserRequest) returns (GetUserResponse);
-    rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
-    rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
-    rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+    rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
+        option (google.api.http) = {
+            post: "/v1/users"
+            body: "*"
+        };
+    };
+    rpc GetUser(GetUserRequest) returns (GetUserResponse) {
+        option (google.api.http) = {
+            get: "/v1/users/{id}"
+        };
+    };
+    rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse) {
+        option (google.api.http) = {
+            patch: "/v1/users/{id}"
+            body: "*"
+        };
+    };
+    rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse) {
+        option (google.api.http) = {
+            delete: "/v1/users/{id}"
+        };
+    };
+    rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+        option (google.api.http) = {
+            get: "/v1/users"
+        };
+    };
 }

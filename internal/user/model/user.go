@@ -10,3 +10,19 @@ type User struct {
 	CreatedAt int64 `bson:"createdAt"`
 	UpdatedAt int64 `bson:"updatedAt"`
 }
+
+// UserListQuery is storage-agnostic query input for listing users.
+type UserListQuery struct {
+	Name   string
+	Email  string
+	Limit  int64
+	// AfterID is a cursor token (last seen user ID hex) for keyset pagination.
+	AfterID string
+}
+
+// UserListResult is a storage-agnostic paginated user list.
+type UserListResult struct {
+	Users      []*User
+	NextCursor string
+}
+

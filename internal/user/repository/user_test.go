@@ -65,7 +65,8 @@ func TestUserRepository(t *testing.T) {
 	assert.Equal(t, user.Name, fetchedUser.Name)
 	assert.Equal(t, user.Email, fetchedUser.Email)
 
-	update := bson.M{"$set": bson.M{"name": "Jane Doe"}}
+	update := bson.M{}
+	update["name"] = "Jane Doe"
 	err = repo.UpdateUser(context.Background(), id, update)
 	assert.NoError(t, err)
 	updatedUser, err := repo.GetUser(context.Background(), id)
@@ -85,7 +86,48 @@ func TestListUsers(t *testing.T) {
 		_, err := repo.CreateUser(context.Background(), user)
 		assert.NoError(t, err)
 	}
-	fetchedUsers, err := repo.ListUsers(context.Background())
+	fetchedUsers, err := repo.ListUsers(context.Background(), model.UserListQuery{})
 	assert.NoError(t, err)
-	assert.Len(t, fetchedUsers, len(users))
+	assert.Len(t, fetchedUsers.Users, len(users))
+	assert.Empty(t, fetchedUsers.NextCursor)
 }
+
+func TestListUsersKeysetPagination(t *testing.T) {
+	m, cleanup := setupMongo(t)
+	defer cleanup()
+	repo := NewUserRepository(m.Database())
+
+	users := []*model.User{
+		{Name: "Alice", Email: "alice@example.com"},
+		{Name: "Bob", Email: "bob@example.com"},
+		{Name: "Carl", Email: "carl@example.com"},
+	}
+
+	var ids []string
+	for _, user := range users {
+		id, err := repo.CreateUser(context.Background(), user)
+		assert.NoError(t, err)
+		ids = append(ids, id)
+	}
+
+	firstPage, err := repo.ListUsers(context.Background(), model.UserListQuery{Limit: 2})
+	assert.NoError(t, err)
+	assert.Len(t, firstPage.Users, 2)
+	assert.NotEmpty(t, firstPage.NextCursor)
+
+	secondPage, err := repo.ListUsers(context.Background(), model.UserListQuery{Limit: 2, AfterID: firstPage.NextCursor})
+	assert.NoError(t, err)
+	assert.Len(t, secondPage.Users, 1)
+	assert.Empty(t, secondPage.NextCursor)
+	assert.Equal(t, ids[2], secondPage.Users[0].ID.Hex())
+}
+
+func TestListUsersInvalidCursor(t *testing.T) {
+	m, cleanup := setupMongo(t)
+	defer cleanup()
+	repo := NewUserRepository(m.Database())
+
+	_, err := repo.ListUsers(context.Background(), model.UserListQuery{AfterID: "bad-id"})
+	assert.Error(t, err)
+}
+
