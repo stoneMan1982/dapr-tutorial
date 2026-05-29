@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	userv1 "dapr-tutorial/api/user/v1"
+	"dapr-tutorial/internal/handler"
 	"dapr-tutorial/internal/user/model"
 	"dapr-tutorial/internal/user/repository"
 	"dapr-tutorial/internal/user/service"
@@ -9,6 +11,9 @@ import (
 	"dapr-tutorial/pkg/db/mongo"
 	"flag"
 	"fmt"
+	"net"
+
+	"google.golang.org/grpc"
 )
 
 var (
@@ -49,4 +54,21 @@ func main() {
 
 	fmt.Println(u)
 
+	userHandler := handler.NewUserGRPCHandler(usrSvc)
+	grpcServer := grpc.NewServer()
+	userv1.RegisterUserServiceServer(grpcServer, userHandler)
+
+	listener, err := net.Listen("tcp", ":5003")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	fmt.Println("grpc server listening on :5003")
+	err = grpcServer.Serve(listener)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println("exit")
 }
